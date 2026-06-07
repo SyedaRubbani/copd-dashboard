@@ -1,0 +1,12 @@
+{
+  "name": "respiratory-dataset-dashboard",
+  "version": "1.0.0",
+  "description": "ICBHI 2017 Respiratory Dataset — Clinical Reference Dashboard",
+  "scripts": {
+    "start": "serve . -p ${PORT:-3000} -s",
+    "dev": "serve . -p 3000"
+  },
+  "dependencies": {
+    "serve": "^14.2.3"
+  }
+}

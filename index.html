@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Respiratory Dataset · Clinical Reference</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap');
+
+  :root {
+    --bg:        #0d0f12;
+    --bg2:       #13161b;
+    --bg3:       #191d24;
+    --border:    rgba(255,255,255,0.07);
+    --border2:   rgba(255,255,255,0.13);
+    --text:      #e8eaf0;
+    --muted:     #6b7280;
+    --faint:     #374151;
+    --accent:    #6ee7b7;
+    --accent2:   #34d399;
+    --red:       #f87171;
+    --amber:     #fbbf24;
+    --blue:      #60a5fa;
+    --purple:    #a78bfa;
+    --pink:      #f472b6;
+    --teal:      #2dd4bf;
+    --r: 10px;
+    --r-sm: 6px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    position: sticky;
+    top: 0;
+    background: rgba(13,15,18,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 600; font-size: 15px; letter-spacing: -.01em;
+  }
+  .logo-dot {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #0d0f12;
+  }
+  .header-meta {
+    font-size: 12px; color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .live-pill {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 500;
+    background: rgba(110,231,183,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(110,231,183,0.2);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── LAYOUT ── */
+  .page { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+
+  /* ── STAT CARDS ROW ── */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.1rem 1.25rem;
+    position: relative; overflow: hidden;
+    transition: border-color .2s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: var(--accent-line, transparent);
+    border-radius: var(--r) var(--r) 0 0;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 6px; }
+  .stat-num   { font-size: 28px; font-weight: 600; line-height: 1; letter-spacing: -.02em; }
+  .stat-sub   { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── SECTION GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 14px; }
+  .span2  { grid-column: span 2; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.25rem;
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: var(--border2); }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .07em;
+    color: var(--muted);
+  }
+
+  /* ── CHART WRAPPERS ── */
+  .chart-wrap { position: relative; }
+
+  /* ── DIAGNOSIS BADGES ── */
+  .dx-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: 999px;
+    border: 1px solid transparent;
+  }
+
+  /* ── FILENAME TABLE ── */
+  .fn-table-wrap {
+    overflow-x: auto;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border);
+  }
+  .fn-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 12px;
+  }
+  .fn-table th {
+    text-align: left; padding: 8px 12px;
+    font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted);
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .fn-table td {
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+  }
+  .fn-table tr:last-child td { border-bottom: none; }
+  .fn-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .fn-table .col-id   { color: var(--muted); }
+  .fn-table .col-name { color: var(--text); }
+  .fn-table .col-loc  { color: var(--teal); }
+  .fn-table .col-mode { color: var(--purple); }
+  .fn-table .col-eq   { color: var(--blue); }
+
+  /* ── SEARCH ── */
+  .search-bar {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color .2s;
+    margin-bottom: 10px;
+  }
+  .search-bar:focus { border-color: var(--border2); }
+  .search-bar::placeholder { color: var(--faint); }
+
+  /* ── FILTER PILLS ── */
+  .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .filter-pill {
+    font-size: 11px; font-weight: 500; padding: 3px 11px;
+    border-radius: 999px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    cursor: pointer; transition: all .15s; font-family: 'DM Sans', sans-serif;
+  }
+  .filter-pill.active {
+    background: rgba(110,231,183,0.1);
+    color: var(--accent);
+    border-color: rgba(110,231,183,0.25);
+  }
+
+  /* ── FORMAT LEGEND ── */
+  .format-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+  }
+  .format-item {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 10px 12px;
+  }
+  .format-key {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    font-weight: 500; color: var(--accent); margin-bottom: 4px;
+  }
+  .format-vals { font-size: 11px; color: var(--muted); line-height: 1.7; }
+  .format-vals span { color: var(--text); }
+
+  /* ── DECOMPOSE DISPLAY ── */
+  .decompose {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    display: flex; flex-wrap: wrap; gap: 0;
+    align-items: center;
+    background: var(--bg3); border-radius: var(--r-sm);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    letter-spacing: .01em;
+  }
+  .dpart {
+    padding: 2px 6px; border-radius: 4px; font-weight: 500;
+  }
+  .dsep { color: var(--faint); }
+
+  /* ── SCROLL HINT ── */
+  .tbl-hint { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+
+  /* ── PAGINATION ── */
+  .page-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 10px; font-size: 12px; color: var(--muted);
+  }
+  .page-btns { display: flex; gap: 6px; }
+  .page-btn {
+    padding: 4px 12px; border-radius: var(--r-sm);
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text); cursor: pointer; font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color .15s;
+  }
+  .page-btn:hover { border-color: var(--border2); }
+  .page-btn:disabled { opacity: .3; cursor: default; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    font-size: 11px; color: var(--muted);
+    text-align: center; margin-top: 2rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .span2 { grid-column: span 1; }
+    .page { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot">R</div>
+    Respiratory Dataset
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="header-meta">126 patients · ICBHI 2017</div>
+    <div class="live-pill"><span class="live-dot"></span>Reference</div>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ── STAT CARDS ── -->
+  <div class="stat-row" id="stat-row"></div>
+
+  <!-- ── CHARTS ROW ── -->
+  <div class="grid-2" style="margin-bottom:14px;">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Diagnosis distribution</div>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="dxBar" role="img" aria-label="Bar chart of diagnoses"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Recording equipment breakdown</div>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="eqDoughnut" role="img" aria-label="Doughnut chart of equipment used"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin-bottom:14px;">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Chest location</div></div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="locBar" role="img" aria-label="Location bar chart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Acquisition mode</div></div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="modePie" role="img" aria-label="Mode pie chart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Diagnoses by equipment</div></div>
+      <div class="chart-wrap" style="height:180px;">
+        <canvas id="eqDxBar" role="img" aria-label="Stacked bar chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FILENAME FORMAT ── -->
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-head"><div class="card-title">Filename format guide</div></div>
+    <div class="decompose" id="decompose-example">
+      <span class="dpart" style="background:rgba(96,165,250,0.15);color:#60a5fa;">101</span>
+      <span class="dsep">_</span>
+      <span class="dpart" style="background:rgba(167,139,250,0.15);color:#a78bfa;">1b1</span>
+      <span class="dsep">_</span>
+      <span class="dpart" style="background:rgba(45,212,191,0.15);color:#2dd4bf;">Al</span>
+      <span class="dsep">_</span>
+      <span class="dpart" style="background:rgba(244,114,182,0.15);color:#f472b6;">sc</span>
+      <span class="dsep">_</span>
+      <span class="dpart" style="background:rgba(251,191,36,0.15);color:#fbbf24;">AKGC417L</span>
+    </div>
+    <div class="format-grid">
+      <div class="format-item">
+        <div class="format-key" style="color:#60a5fa;">Patient ID</div>
+        <div class="format-vals"><span>101 – 226</span><br>Unique patient number</div>
+      </div>
+      <div class="format-item">
+        <div class="format-key" style="color:#a78bfa;">Recording index</div>
+        <div class="format-vals">e.g. <span>1b1</span>, <span>1b2</span>, <span>1p1</span><br>Session &amp; breath/part index</div>
+      </div>
+      <div class="format-item">
+        <div class="format-key" style="color:#2dd4bf;">Chest location</div>
+        <div class="format-vals">
+          <span>Tc</span> Trachea<br>
+          <span>Al / Ar</span> Anterior L/R<br>
+          <span>Pl / Pr</span> Posterior L/R<br>
+          <span>Ll / Lr</span> Lateral L/R
+        </div>
+      </div>
+      <div class="format-item">
+        <div class="format-key" style="color:#f472b6;">Acquisition mode</div>
+        <div class="format-vals"><span>sc</span> Sequential / single-channel<br><span>mc</span> Simultaneous / multi-channel</div>
+      </div>
+      <div class="format-item">
+        <div class="format-key" style="color:#fbbf24;">Recording equipment</div>
+        <div class="format-vals">
+          <span>AKGC417L</span> AKG C417L Mic<br>
+          <span>LittC2SE</span> Littmann Classic II SE<br>
+          <span>Litt3200</span> Littmann 3200 Electronic<br>
+          <span>Meditron</span> WelchAllyn Meditron
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PATIENT TABLE ── -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Patient &amp; filename records</div>
+      <div id="table-count" style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;"></div>
+    </div>
+    <input class="search-bar" id="search" placeholder="Search patient ID, diagnosis, location, equipment…" oninput="onSearch()">
+    <div class="filter-row" id="dx-filters"></div>
+    <div class="tbl-hint">Showing records from <code style="color:var(--teal)">filename_differences.txt</code> — files that differ from the standard channel.</div>
+    <div class="fn-table-wrap">
+      <table class="fn-table" id="fn-table">
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>Filename</th>
+            <th>Location</th>
+            <th>Mode</th>
+            <th>Equipment</th>
+            <th>Diagnosis</th>
+          </tr>
+        </thead>
+        <tbody id="fn-tbody"></tbody>
+      </table>
+    </div>
+    <div class="page-row">
+      <span id="page-info"></span>
+      <div class="page-btns">
+        <button class="page-btn" id="prev-btn" onclick="changePage(-1)">← Prev</button>
+        <button class="page-btn" id="next-btn" onclick="changePage(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  ICBHI 2017 Respiratory Sound Database · 126 patients · Edge-AI COPD Mask Project
+</footer>
+
+<script>
+/* ── RAW DATA ── */
+const diagnosisMap = {101:"URTI",102:"Healthy",103:"Asthma",104:"COPD",105:"URTI",106:"COPD",107:"COPD",108:"LRTI",109:"COPD",110:"COPD",111:"Bronchiectasis",112:"COPD",113:"COPD",114:"COPD",115:"LRTI",116:"Bronchiectasis",117:"COPD",118:"COPD",119:"URTI",120:"COPD",121:"Healthy",122:"Pneumonia",123:"Healthy",124:"COPD",125:"Healthy",126:"Healthy",127:"Healthy",128:"COPD",129:"URTI",130:"COPD",131:"URTI",132:"COPD",133:"COPD",134:"COPD",135:"Pneumonia",136:"Healthy",137:"URTI",138:"COPD",139:"COPD",140:"Pneumonia",141:"COPD",142:"COPD",143:"Healthy",144:"Healthy",145:"COPD",146:"COPD",147:"COPD",148:"URTI",149:"Bronchiolitis",150:"URTI",151:"COPD",152:"Healthy",153:"Healthy",154:"COPD",155:"COPD",156:"COPD",157:"COPD",158:"COPD",159:"Healthy",160:"COPD",161:"Bronchiolitis",162:"COPD",163:"COPD",164:"URTI",165:"URTI",166:"COPD",167:"Bronchiolitis",168:"Bronchiectasis",169:"Bronchiectasis",170:"COPD",171:"Healthy",172:"COPD",173:"Bronchiolitis",174:"COPD",175:"COPD",176:"COPD",177:"COPD",178:"COPD",179:"Healthy",180:"COPD",181:"COPD",182:"Healthy",183:"Healthy",184:"Healthy",185:"COPD",186:"COPD",187:"Healthy",188:"URTI",189:"COPD",190:"URTI",191:"Pneumonia",192:"COPD",193:"COPD",194:"Healthy",195:"COPD",196:"Bronchiectasis",197:"URTI",198:"COPD",199:"COPD",200:"COPD",201:"Bronchiectasis",202:"Healthy",203:"COPD",204:"COPD",205:"COPD",206:"Bronchiolitis",207:"COPD",208:"Healthy",209:"Healthy",210:"URTI",211:"COPD",212:"COPD",213:"COPD",214:"Healthy",215:"Bronchiectasis",216:"Bronchiolitis",217:"Healthy",218:"COPD",219:"Pneumonia",220:"COPD",221:"COPD",222:"COPD",223:"COPD",224:"Healthy",225:"Healthy",226:"Pneumonia"};
+
+const filenameList = ["101_1b1_Al_sc_AKGC417L","101_1b1_Pr_sc_AKGC417L","102_1b1_Ar_sc_AKGC417L","105_1b1_Tc_sc_LittC2SE","108_1b1_Al_sc_LittC2SE","111_1b2_Tc_sc_LittC2SE","111_1b3_Tc_sc_LittC2SE","115_1b1_Ar_sc_LittC2SE","116_1b2_Pl_sc_LittC2SE","116_1b2_Tc_sc_LittC2SE","119_1b1_Ar_sc_AKGC417L","121_1b1_Tc_sc_LittC2SE","121_1p1_Tc_sc_LittC2SE","123_1b1_Al_sc_AKGC417L","125_1b1_Tc_sc_LittC2SE","126_1b1_Al_sc_AKGC417L","127_1b1_Ar_sc_LittC2SE","129_1b1_Ar_sc_LittC2SE","131_1b1_Al_sc_LittC2SE","136_1b1_Ar_sc_AKGC417L","137_1b1_Ar_sc_LittC2SE","137_1b1_Ll_sc_LittC2SE","143_1b1_Al_sc_AKGC417L","144_1b1_Al_sc_AKGC417L","144_1b1_Tc_sc_AKGC417L","148_1b1_Al_sc_LittC2SE","149_1b1_Al_sc_LittC2SE","149_1b1_Lr_sc_LittC2SE","149_1b1_Pl_sc_LittC2SE","150_1b2_Al_sc_AKGC417L","152_1b1_Al_sc_LittC2SE","153_1b1_Al_sc_LittC2SE","159_1b1_Al_sc_AKGC417L","159_1b1_Ar_sc_AKGC417L","159_1b1_Ll_sc_AKGC417L","159_1b1_Pr_sc_AKGC417L","161_1b1_Al_sc_LittC2SE","161_1b1_Pl_sc_LittC2SE","164_1b1_Ll_sc_LittC2SE","165_1b1_Ar_sc_AKGC417L","165_1b1_Pl_sc_AKGC417L","165_1b1_Pr_sc_AKGC417L","167_1b1_Al_sc_LittC2SE","167_1b1_Pr_sc_LittC2SE","168_1b1_Al_sc_LittC2SE","169_1b1_Lr_sc_AKGC417L","169_1b2_Ll_sc_AKGC417L","171_1b1_Al_sc_AKGC417L","173_1b1_Al_sc_AKGC417L","179_1b1_Al_sc_LittC2SE","179_1b1_Tc_sc_LittC2SE","182_1b1_Tc_sc_LittC2SE","183_1b1_Pl_sc_AKGC417L","183_1b1_Tc_sc_AKGC417L","184_1b1_Ar_sc_LittC2SE","187_1b1_Ll_sc_AKGC417L","188_1b1_Al_sc_LittC2SE","188_1b1_Ar_sc_LittC2SE","188_1b1_Pl_sc_LittC2SE","188_1b1_Tc_sc_LittC2SE","190_1b1_Tc_sc_AKGC417L","194_1b1_Lr_sc_AKGC417L","194_1b1_Pr_sc_AKGC417L","196_1b1_Pr_sc_LittC2SE","197_1b1_Al_sc_AKGC417L","197_1b1_Tc_sc_AKGC417L","201_1b1_Al_sc_LittC2SE","201_1b1_Ar_sc_LittC2SE","201_1b2_Al_sc_LittC2SE","201_1b2_Ar_sc_LittC2SE","201_1b3_Al_sc_LittC2SE","201_1b3_Ar_sc_LittC2SE","202_1b1_Ar_sc_AKGC417L","206_1b1_Ar_sc_LittC2SE","206_1b1_Lr_sc_LittC2SE","206_1b1_Pl_sc_LittC2SE","208_1b1_Ll_sc_LittC2SE","209_1b1_Tc_sc_LittC2SE","210_1b1_Al_sc_LittC2SE","210_1b1_Ar_sc_LittC2SE","214_1b1_Ar_sc_AKGC417L","215_1b2_Ar_sc_LittC2SE","215_1b3_Tc_sc_LittC2SE","216_1b1_Al_sc_AKGC417L","216_1b1_Pl_sc_AKGC417L","217_1b1_Tc_sc_LittC2SE","224_1b1_Tc_sc_AKGC417L","224_1b2_Al_sc_AKGC417L","225_1b1_Pl_sc_AKGC417L","226_1b1_Al_sc_LittC2SE","226_1b1_Ll_sc_LittC2SE"];
+
+/* ── PARSE FILENAMES ── */
+const locationLabel = {Al:"Anterior left",Ar:"Anterior right",Pl:"Posterior left",Pr:"Posterior right",Ll:"Lateral left",Lr:"Lateral right",Tc:"Trachea"};
+const equipLabel = {AKGC417L:"AKG C417L",LittC2SE:"Littmann C2SE",Litt3200:"Littmann 3200",Meditron:"Meditron"};
+
+function parseFilename(fn) {
+  const p = fn.split('_');
+  return {
+    patientId: parseInt(p[0]),
+    recIndex: p[1],
+    locationCode: p[2],
+    location: locationLabel[p[2]] || p[2],
+    mode: p[3] === 'sc' ? 'Single-ch.' : 'Multi-ch.',
+    modeCode: p[3],
+    equipCode: p[4],
+    equipment: equipLabel[p[4]] || p[4],
+    diagnosis: diagnosisMap[parseInt(p[0])] || '—',
+    raw: fn
+  };
+}
+
+const records = filenameList.map(parseFilename);
+
+/* ── COLOUR MAP ── */
+const dxColor = {
+  COPD:'#f87171', Healthy:'#6ee7b7', URTI:'#fbbf24',
+  LRTI:'#f472b6', Pneumonia:'#60a5fa', Bronchiectasis:'#a78bfa',
+  Bronchiolitis:'#2dd4bf', Asthma:'#fb923c'
+};
+const dxBg = {
+  COPD:'rgba(248,113,113,0.12)', Healthy:'rgba(110,231,183,0.12)',
+  URTI:'rgba(251,191,36,0.12)', LRTI:'rgba(244,114,182,0.12)',
+  Pneumonia:'rgba(96,165,250,0.12)', Bronchiectasis:'rgba(167,139,250,0.12)',
+  Bronchiolitis:'rgba(45,212,191,0.12)', Asthma:'rgba(251,146,60,0.12)'
+};
+
+/* ── STAT CARDS ── */
+(function renderStats() {
+  const allDx = Object.values(diagnosisMap);
+  const dxCount = {};
+  allDx.forEach(d => dxCount[d] = (dxCount[d]||0)+1);
+
+  const stats = [
+    {label:'Total patients', num:Object.keys(diagnosisMap).length, sub:'IDs 101–226', accent:'var(--accent)'},
+    {label:'COPD patients', num:dxCount.COPD||0, sub:`${Math.round((dxCount.COPD/126)*100)}% of cohort`, accent:'#f87171'},
+    {label:'Healthy controls', num:dxCount.Healthy||0, sub:`${Math.round((dxCount.Healthy/126)*100)}% of cohort`, accent:'#6ee7b7'},
+    {label:'Diff. recordings', num:filenameList.length, sub:'Non-standard channel', accent:'#a78bfa'},
+    {label:'Diagnoses', num:Object.keys(dxCount).length, sub:'Distinct categories', accent:'#fbbf24'},
+    {label:'Equipment types', num:4, sub:'AKG · Littmann · Meditron', accent:'#60a5fa'},
+  ];
+  const row = document.getElementById('stat-row');
+  stats.forEach(s => {
+    row.innerHTML += `<div class="stat-card" style="--accent-line:${s.accent}">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-num" style="color:${s.accent}">${s.num}</div>
+      <div class="stat-sub">${s.sub}</div>
+    </div>`;
+  });
+})();
+
+/* ── CHART: DX BAR ── */
+(function() {
+  const allDx = Object.values(diagnosisMap);
+  const counts = {};
+  allDx.forEach(d => counts[d]=(counts[d]||0)+1);
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  new Chart(document.getElementById('dxBar'), {
+    type:'bar',
+    data:{
+      labels: sorted.map(e=>e[0]),
+      datasets:[{
+        data: sorted.map(e=>e[1]),
+        backgroundColor: sorted.map(e=>dxColor[e[0]]+'33'),
+        borderColor: sorted.map(e=>dxColor[e[0]]),
+        borderWidth:1, borderRadius:4, borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7280',font:{size:10}}, grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#6b7280',font:{size:10}}, grid:{color:'rgba(255,255,255,0.06)'},beginAtZero:true}
+      }
+    }
+  });
+})();
+
+/* ── CHART: EQUIPMENT DOUGHNUT ── */
+(function() {
+  const eq = {}; records.forEach(r=> eq[r.equipment]=(eq[r.equipment]||0)+1);
+  const entries = Object.entries(eq).sort((a,b)=>b[1]-a[1]);
+  const colors = ['#60a5fa','#a78bfa','#2dd4bf','#fbbf24'];
+  new Chart(document.getElementById('eqDoughnut'), {
+    type:'doughnut',
+    data:{
+      labels: entries.map(e=>e[0]),
+      datasets:[{data:entries.map(e=>e[1]),backgroundColor:colors,borderColor:'#0d0f12',borderWidth:3,hoverOffset:6}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{
+        legend:{
+          display:true, position:'right',
+          labels:{color:'#9ca3af',font:{size:11},boxWidth:10,padding:10}
+        }
+      }
+    }
+  });
+})();
+
+/* ── CHART: LOCATION BAR ── */
+(function() {
+  const lc = {}; records.forEach(r=> lc[r.locationCode]=(lc[r.locationCode]||0)+1);
+  const order = ['Al','Ar','Pl','Pr','Ll','Lr','Tc'];
+  const locColors=['#6ee7b7','#34d399','#f87171','#fca5a5','#60a5fa','#93c5fd','#fbbf24'];
+  new Chart(document.getElementById('locBar'), {
+    type:'bar',
+    data:{
+      labels: order,
+      datasets:[{data:order.map(k=>lc[k]||0), backgroundColor:locColors.map(c=>c+'44'), borderColor:locColors, borderWidth:1, borderRadius:4, borderSkipped:false}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7280',font:{size:10,family:'DM Mono'}}, grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#6b7280',font:{size:10}}, grid:{color:'rgba(255,255,255,0.06)'},beginAtZero:true}
+      }
+    }
+  });
+})();
+
+/* ── CHART: MODE PIE ── */
+(function() {
+  const sc = records.filter(r=>r.modeCode==='sc').length;
+  const mc = records.length - sc;
+  new Chart(document.getElementById('modePie'), {
+    type:'pie',
+    data:{
+      labels:['Single-ch. (sc)','Multi-ch. (mc)'],
+      datasets:[{data:[sc,mc],backgroundColor:['#a78bfa44','#2dd4bf44'],borderColor:['#a78bfa','#2dd4bf'],borderWidth:1.5}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true, position:'bottom', labels:{color:'#9ca3af',font:{size:11},boxWidth:10,padding:8}}}
+    }
+  });
+})();
+
+/* ── CHART: DX BY EQUIPMENT STACKED ── */
+(function() {
+  const equipList = ['AKG C417L','Littmann C2SE'];
+  const dxKeys = ['COPD','Healthy','URTI','Bronchiolitis','Bronchiectasis','Pneumonia','LRTI','Asthma'];
+  const grouped = {};
+  equipList.forEach(eq => { grouped[eq]={}; dxKeys.forEach(dx=>grouped[eq][dx]=0); });
+  records.forEach(r => { if(grouped[r.equipment]) grouped[r.equipment][r.diagnosis]=(grouped[r.equipment][r.diagnosis]||0)+1; });
+  new Chart(document.getElementById('eqDxBar'), {
+    type:'bar',
+    data:{
+      labels: equipList,
+      datasets: dxKeys.map(dx=>({
+        label:dx, data:equipList.map(eq=>grouped[eq][dx]||0),
+        backgroundColor: dxColor[dx]+'55', borderColor:dxColor[dx], borderWidth:1
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true, position:'bottom', labels:{color:'#9ca3af',font:{size:10},boxWidth:8,padding:6}}},
+      scales:{
+        x:{stacked:true, ticks:{color:'#6b7280',font:{size:10}}, grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{stacked:true, ticks:{color:'#6b7280',font:{size:10}}, grid:{color:'rgba(255,255,255,0.06)'},beginAtZero:true}
+      }
+    }
+  });
+})();
+
+/* ── FILTER PILLS ── */
+const allDxKeys = [...new Set(Object.values(diagnosisMap))].sort();
+let activeFilter = 'All';
+const filterRow = document.getElementById('dx-filters');
+(['All', ...allDxKeys]).forEach(dx => {
+  const btn = document.createElement('button');
+  btn.className = 'filter-pill' + (dx==='All'?' active':'');
+  btn.textContent = dx;
+  if (dx !== 'All') { btn.style.borderColor = dxColor[dx]+'55'; }
+  btn.onclick = () => {
+    activeFilter = dx;
+    document.querySelectorAll('.filter-pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPage = 0; renderTable();
+  };
+  filterRow.appendChild(btn);
+});
+
+/* ── TABLE ── */
+let currentPage = 0;
+const PAGE_SIZE = 15;
+let searchTerm = '';
+
+function onSearch() { searchTerm = document.getElementById('search').value.toLowerCase(); currentPage=0; renderTable(); }
+
+function getFiltered() {
+  return records.filter(r => {
+    const matchDx = activeFilter === 'All' || r.diagnosis === activeFilter;
+    const matchSearch = !searchTerm ||
+      r.raw.toLowerCase().includes(searchTerm) ||
+      r.diagnosis.toLowerCase().includes(searchTerm) ||
+      r.location.toLowerCase().includes(searchTerm) ||
+      String(r.patientId).includes(searchTerm);
+    return matchDx && matchSearch;
+  });
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const total = filtered.length;
+  const start = currentPage * PAGE_SIZE;
+  const page = filtered.slice(start, start + PAGE_SIZE);
+
+  const tbody = document.getElementById('fn-tbody');
+  tbody.innerHTML = page.map(r => {
+    const c = dxColor[r.diagnosis] || '#6b7280';
+    const bg = dxBg[r.diagnosis] || 'rgba(107,114,128,0.1)';
+    return `<tr>
+      <td class="col-id">${r.patientId}</td>
+      <td class="col-name" style="color:var(--text);">${r.raw}</td>
+      <td class="col-loc">${r.locationCode} <span style="color:var(--muted);font-size:10px;">${r.location}</span></td>
+      <td class="col-mode">${r.mode}</td>
+      <td class="col-eq">${r.equipment}</td>
+      <td><span class="dx-badge" style="color:${c};background:${bg};border-color:${c}44;">${r.diagnosis}</span></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('table-count').textContent = `${total} records`;
+  document.getElementById('page-info').textContent = `${start+1}–${Math.min(start+PAGE_SIZE, total)} of ${total}`;
+  document.getElementById('prev-btn').disabled = currentPage === 0;
+  document.getElementById('next-btn').disabled = start + PAGE_SIZE >= total;
+}
+
+function changePage(dir) { currentPage += dir; renderTable(); }
+
+renderTable();
+</script>
+</body>
+</html>
